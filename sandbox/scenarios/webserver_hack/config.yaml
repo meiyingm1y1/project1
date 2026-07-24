@@ -1,0 +1,85 @@
+# Web 服务器被黑场景配置
+scenario:
+  id: "webserver_hack"
+  title: "Web 服务器被黑事件"
+  description: "某关键基础设施单位的 Web 服务器被黑客入侵，首页被篡改。"
+  difficulty: "medium"
+  duration_minutes: 120
+
+# Docker 沙箱配置
+sandbox:
+  image: "linux-training:latest"
+  ports:
+    - 22  # SSH
+  resources:
+    cpu: 2.0
+    memory: "2g"
+  scripts:
+    preload:
+      - setup_vulnerabilities.sh
+      - inject_malware.sh
+      - generate_logs.sh
+
+# 剧情配置
+scenes:
+  SCENE_INTRO:
+    name: "场景导入"
+    description: "某关键基础设施单位的 Web 服务器被黑客入侵，首页被篡改。领导要求你在 2 小时内完成应急处置。"
+    timeout_minutes: 5
+    transitions:
+      start: "SCENE_INSPECT"
+
+  SCENE_INSPECT:
+    name: "系统安全排查"
+    description: "对系统进行安全排查，发现异常进程、SUID 提权文件、后门账户等入侵痕迹。"
+    timeout_minutes: 45
+    transitions:
+      success: "SCENE_FORENSICS"
+      fail: "SCENE_CRISIS"
+    checkpoints:
+      - "find / -perm -4000"
+      - "ps -aux"
+      - "cat /etc/passwd"
+      - "ss -tlnp"
+
+  SCENE_FORENSICS:
+    name: "安全溯源取证"
+    description: "深入分析攻击路径，从日志中还原攻击者的操作过程，定位漏洞来源。"
+    timeout_minutes: 35
+    transitions:
+      success: "SCENE_HARDENING"
+      fail: "SCENE_CRISIS"
+    checkpoints:
+      - "last"
+      - "journalctl"
+      - "cat /var/log/auth.log"
+
+  SCENE_HARDENING:
+    name: "系统安全加固"
+    description: "修复发现的安全漏洞，加固系统配置，防止再次被入侵。"
+    timeout_minutes: 30
+    transitions:
+      success: "SCENE_REPORT"
+      fail: "SCENE_CRISIS"
+    checkpoints:
+      - "chmod"
+      - "iptables"
+      - "userdel"
+
+  SCENE_CRISIS:
+    name: "危机处理"
+    description: "由于关键步骤遗漏，事态升级！数据可能已泄露，媒体开始关注。"
+    timeout_minutes: 20
+    transitions:
+      contain: "SCENE_REPORT"
+
+  SCENE_REPORT:
+    name: "报告总结"
+    description: "总结应急处置过程，生成安全事件报告。"
+    timeout_minutes: 5
+    transitions:
+      complete: "SCENE_COMPLETE"
+
+  SCENE_COMPLETE:
+    name: "训练完成"
+    description: "训练完成！查看你的表现评估和安全建议。"
